@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhishGuard Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 { color: #2563eb; }
+        .scanner {
+            margin: 20px 0;
+            padding: 20px;
+            background: #f8fafc;
+            border-radius: 8px;
+        }
+        input {
+            width: 70%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+        button {
+            padding: 10px 20px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover { background: #1e40af; }
+        .result {
+            margin: 20px 0;
+            padding: 15px;
+            border-radius: 4px;
+            display: none;
+        }
+        .phishing { background: #fee; color: #dc2626; }
+        .legitimate { background: #f0fdf4; color: #16a34a; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🛡️ PhishGuard Test</h1>
+        <p>Minimal test to verify frontend functionality</p>
+        
+        <div class="scanner">
+            <h2>🔍 URL Scanner</h2>
+            <input type="url" id="urlInput" placeholder="Enter URL to test" value="https://google.com">
+            <button onclick="testScan()">🔍 Scan</button>
+        </div>
+        
+        <div id="result" class="result">
+            <h3>Result</h3>
+            <div id="resultContent"></div>
+        </div>
+    </div>
+
+    <script>
+        function testScan() {
+            const url = document.getElementById('urlInput').value;
+            const resultDiv = document.getElementById('result');
+            const resultContent = document.getElementById('resultContent');
+            
+            if (!url) {
+                alert('Please enter a URL');
+                return;
+            }
+            
+            // Show loading
+            resultDiv.style.display = 'block';
+            resultContent.innerHTML = '⏳ Scanning...';
+            
+            // Test API call
+            fetch('http://localhost:8000/predict', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ url: url, include_features: false })
+            })
+            .then(response => response.json())
+            .then(data => {
+                const isPhishing = data.prediction === 'Phishing';
+                resultDiv.className = `result ${isPhishing ? 'phishing' : 'legitimate'}`;
+                resultContent.innerHTML = `
+                    <strong>URL:</strong> ${data.url}<br>
+                    <strong>Prediction:</strong> ${data.prediction}<br>
+                    <strong>Confidence:</strong> ${(data.confidence * 100).toFixed(1)}%<br>
+                    <strong>Risk Level:</strong> ${data.risk_level}<br>
+                    <strong>Processing Time:</strong> ${data.processing_time.toFixed(3)}s
+                `;
+            })
+            .catch(error => {
+                resultDiv.className = 'result';
+                resultContent.innerHTML = `❌ Error: ${error.message}<br>Make sure API server is running on localhost:8000`;
+            });
+        }
+        
+        // Auto-test on load
+        window.addEventListener('load', () => {
+            console.log('Test page loaded successfully');
+        });
+    </script>
+</body>
+</html>

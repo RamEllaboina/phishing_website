@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhishGuard | Advanced Phishing Detection Dashboard</title>
+    <!-- Stylesheets & Libraries -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f0f4f8;
+            color: #1a2c3e;
+            line-height: 1.5;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 1.5rem;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #0b2b3b 0%, #1a4a5f 100%);
+            border-radius: 28px;
+            margin-bottom: 2rem;
+            box-shadow: 0 12px 24px -8px rgba(0, 0, 0, 0.15);
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.2rem 2rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .logo {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: white;
+            letter-spacing: -0.3px;
+            background: rgba(255,255,255,0.12);
+            padding: 0.5rem 1.2rem;
+            border-radius: 60px;
+            backdrop-filter: blur(2px);
+        }
+
+        .header-stats {
+            display: flex;
+            gap: 2rem;
+            background: rgba(0,0,0,0.2);
+            padding: 0.5rem 1.5rem;
+            border-radius: 60px;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #ffd966;
+            display: block;
+            line-height: 1.2;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: #cbd5e1;
+            letter-spacing: 0.3px;
+        }
+
+        /* Cards & grid */
+        .scanner-card, .result-card, .features-card, .chart-card, .recent-card {
+            background: white;
+            border-radius: 28px;
+            padding: 1.8rem;
+            box-shadow: 0 6px 14px rgba(0,0,0,0.03), 0 2px 4px rgba(0,0,0,0.05);
+            transition: all 0.2s ease;
+            margin-bottom: 2rem;
+            border: 1px solid #e9edf2;
+        }
+
+        h2, h3 {
+            font-weight: 600;
+            margin-bottom: 1.2rem;
+            color: #0f2b38;
+        }
+
+        .scan-form {
+            margin-top: 0.5rem;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-bottom: 1rem;
+        }
+
+        .url-input {
+            flex: 1;
+            padding: 1rem 1.5rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 60px;
+            font-size: 1rem;
+            font-family: 'Inter', monospace;
+            transition: 0.2s;
+            background: #fefefe;
+        }
+
+        .url-input:focus {
+            outline: none;
+            border-color: #2c7da0;
+            box-shadow: 0 0 0 3px rgba(44,125,160,0.2);
+        }
+
+        .scan-btn {
+            background: #1f6392;
+            border: none;
+            padding: 0 2rem;
+            border-radius: 60px;
+            font-weight: 600;
+            font-size: 1rem;
+            color: white;
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .scan-btn:hover {
+            background: #0e4b70;
+            transform: scale(0.98);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.1);
+        }
+
+        .options {
+            margin-left: 0.5rem;
+        }
+
+        .checkbox-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: #2c3e50;
+        }
+
+        /* result styling */
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 1rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid #ecf3f8;
+        }
+
+        .verdict {
+            font-size: 1.6rem;
+            font-weight: 700;
+            padding: 0.3rem 1rem;
+            border-radius: 40px;
+            display: inline-block;
+        }
+
+        .verdict.safe {
+            background: #e0f7e8;
+            color: #1e6f3f;
+        }
+
+        .verdict.phishing {
+            background: #ffe3e0;
+            color: #b91c1c;
+        }
+
+        .confidence {
+            font-size: 1rem;
+            background: #f1f5f9;
+            padding: 0.4rem 1rem;
+            border-radius: 40px;
+        }
+
+        .scanned-url {
+            font-family: monospace;
+            background: #f8fafc;
+            padding: 0.8rem;
+            border-radius: 20px;
+            word-break: break-all;
+            margin: 1rem 0;
+        }
+
+        /* features grid */
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+            gap: 1rem;
+            margin-top: 0.5rem;
+        }
+
+        .feature-item {
+            background: #f9fbfd;
+            padding: 0.9rem;
+            border-radius: 20px;
+            border-left: 4px solid #2c7da0;
+        }
+
+        .feature-name {
+            font-weight: 600;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            color: #4a627a;
+        }
+
+        .feature-value {
+            font-size: 1rem;
+            font-weight: 500;
+            margin-top: 4px;
+        }
+
+        /* analytics */
+        .analytics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.8rem;
+            margin-bottom: 1.5rem;
+        }
+
+        canvas {
+            max-height: 260px;
+            width: 100%;
+        }
+
+        /* recent scans list */
+        .scans-list {
+            max-height: 280px;
+            overflow-y: auto;
+        }
+
+        .scan-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.9rem;
+            border-bottom: 1px solid #eef2f6;
+            transition: 0.1s;
+        }
+
+        .scan-url {
+            font-family: monospace;
+            font-size: 0.85rem;
+            font-weight: 500;
+            max-width: 55%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .scan-badge {
+            padding: 0.2rem 0.9rem;
+            border-radius: 30px;
+            font-size: 0.7rem;
+            font-weight: 700;
+        }
+
+        .badge-safe {
+            background: #c8f0e0;
+            color: #0f5c3a;
+        }
+
+        .badge-phish {
+            background: #ffd9d4;
+            color: #b91c1c;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 2rem;
+            color: #7c8b9c;
+            font-size: 1rem;
+        }
+
+        .footer {
+            margin-top: 2rem;
+            text-align: center;
+            border-top: 1px solid #dce3ec;
+            padding-top: 1.8rem;
+            color: #5f6f82;
+        }
+
+        .footer-links a {
+            margin: 0 1rem;
+            color: #2c7da0;
+            text-decoration: none;
+            font-size: 0.85rem;
+            cursor: pointer;
+        }
+
+        /* loading overlay */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(4px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .loading-spinner {
+            background: white;
+            padding: 2rem 2.5rem;
+            border-radius: 48px;
+            text-align: center;
+            font-size: 2rem;
+            box-shadow: 0 20px 30px rgba(0,0,0,0.2);
+        }
+
+        /* modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1100;
+        }
+
+        .modal-content {
+            background: white;
+            max-width: 500px;
+            width: 90%;
+            padding: 2rem;
+            border-radius: 32px;
+            position: relative;
+        }
+
+        .close {
+            position: absolute;
+            right: 1.5rem;
+            top: 1rem;
+            font-size: 1.8rem;
+            cursor: pointer;
+        }
+
+        pre {
+            background: #1e2a3a;
+            color: #e2e8f0;
+            padding: 0.8rem;
+            border-radius: 16px;
+            overflow-x: auto;
+        }
+
+        @media (max-width: 720px) {
+            .container { padding: 1rem; }
+            .input-group { flex-direction: column; }
+            .scan-btn { justify-content: center; padding: 0.9rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <!-- Header -->
+    <header class="header">
+        <div class="header-content">
+            <div class="logo">🛡️ PhishGuard</div>
+            <div class="header-stats">
+                <div class="stat-item">
+                    <span class="stat-value" id="totalScans">0</span>
+                    <span class="stat-label">Total Scans</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value" id="threatsBlocked">0</span>
+                    <span class="stat-label">Threats Blocked</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <!-- API Status Indicator -->
+        <div style="text-align: center; margin-bottom: 1rem;">
+            <span id="apiStatus" style="background: #f0f9ff; color: #0369a1; padding: 0.3rem 1rem; border-radius: 20px; font-size: 0.8rem; font-weight: 500;">
+                🔄 Checking API status...
+            </span>
+        </div>
+        
+        <!-- URL Scanner Section -->
+        <section class="scanner-section">
+            <div class="scanner-card">
+                <h2>🔍 URL Scanner</h2>
+                <form id="scanForm" class="scan-form">
+                    <div class="input-group">
+                        <input type="url" id="urlInput" placeholder="https://example.com or suspicious link..." required class="url-input">
+                        <button type="submit" class="scan-btn" id="scanBtn">🔍 Scan URL</button>
+                    </div>
+                    <div class="options">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="includeFeatures">
+                            <span>📊 Include detailed feature analysis</span>
+                        </label>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- Results Section (dynamic) -->
+        <section class="results-section" id="resultsSection" style="display: none;">
+            <div class="result-card" id="resultCard"></div>
+        </section>
+
+        <!-- Feature Analysis Section -->
+        <section class="features-section" id="featuresSection" style="display: none;">
+            <div class="features-card">
+                <h3>📈 Feature Analysis</h3>
+                <div class="features-grid" id="featuresGrid"></div>
+            </div>
+        </section>
+
+        <!-- Analytics Dashboard -->
+        <section class="analytics-section">
+            <div class="analytics-grid">
+                <div class="chart-card">
+                    <h3>📈 Detection History</h3>
+                    <canvas id="historyChart"></canvas>
+                </div>
+                <div class="chart-card">
+                    <h3>📊 Risk Distribution</h3>
+                    <canvas id="riskChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Recent Scans -->
+        <section class="recent-section">
+            <div class="recent-card">
+                <h3>📚 Recent Scans</h3>
+                <div class="scans-list" id="scansList">
+                    <div class="empty-state">📥 No recent scans yet — enter a URL above</div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <div class="footer-content">
+            <p>© 2024 PhishGuard · Advanced Phishing Detection System</p>
+            <div class="footer-links">
+                <a href="#" onclick="showAPIInfo(); return false;">API Documentation</a>
+                <a href="#" onclick="showAbout(); return false;">About</a>
+            </div>
+        </div>
+    </footer>
+</div>
+
+<!-- Loading Overlay -->
+<div class="loading-overlay" id="loadingOverlay">
+    <div class="loading-spinner">⏳<p>Analyzing URL...</p></div>
+</div>
+
+<!-- Modals -->
+<div class="modal" id="apiModal">
+    <div class="modal-content">
+        <span class="close" onclick="closeModal('apiModal')">&times;</span>
+        <h2>📡 API Documentation</h2>
+        <div class="api-docs">
+            <h3>Endpoints (Mock / Production ready)</h3>
+            <div class="endpoint">
+                <h4>POST /predict</h4>
+                <p>Analyze single URL</p>
+                <pre><code>{
+  "url": "https://可疑.com",
+  "include_features": true
+}</code></pre>
+            </div>
+            <div class="endpoint">
+                <h4>POST /predict/batch</h4>
+                <p>Bulk URL analysis</p>
+                <pre><code>{
+  "urls": ["https://example.com"],
+  "include_features": false
+}</code></pre>
+            </div>
+            <p><small>⚡ PhishGuard AI engine extracts lexical & host-based features.</small></p>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="aboutModal">
+    <div class="modal-content">
+        <span class="close" onclick="closeModal('aboutModal')">&times;</span>
+        <h2>🛡️ About PhishGuard</h2>
+        <div class="about-content">
+            <p>Advanced phishing detection using ML ensemble models. Real-time URL inspection, lexical fingerprinting, and host reputation analysis.</p>
+            <h3>✨ Key Features</h3>
+            <ul style="margin-left: 1.5rem; margin-bottom: 1rem;">
+                <li>Real-time URL scanning</li>
+                <li>Explainable feature breakdown</li>
+                <li>Confidence scoring & threat intelligence</li>
+                <li>Interactive dashboard with Chart.js</li>
+            </ul>
+            <h3>🧠 Technology</h3>
+            <ul style="margin-left: 1.5rem;">
+                <li>Backend: FastAPI + Scikit-learn</li>
+                <li>Frontend: Modern JS, Chart.js, Flex/Grid</li>
+                <li>Detection: RandomForest & heuristic engine</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ------------------------- GLOBAL STATE (NO DEFAULT URL, CLEAN START) -------------------------
+    let scanHistory = [];            // each entry: { url, verdict, confidence, timestamp, features (optional) }
+    let totalScans = 0;
+    let threatsBlocked = 0;
+
+    let historyChart, riskChart;
+
+    // Helper: update header counters
+    function updateStatsUI() {
+        document.getElementById('totalScans').innerText = totalScans;
+        document.getElementById('threatsBlocked').innerText = threatsBlocked;
+    }
+
+    // Helper: update recent scans list UI from scanHistory (latest first)
+    function renderRecentScans() {
+        const container = document.getElementById('scansList');
+        if (!scanHistory.length) {
+            container.innerHTML = '<div class="empty-state">📥 No recent scans yet — enter a URL above</div>';
+            return;
+        }
+        // show last 8 most recent (newest first)
+        const recent = [...scanHistory].reverse().slice(0, 12);
+        container.innerHTML = recent.map(scan => `
+            <div class="scan-item">
+                <span class="scan-url" title="${scan.url}">${scan.url.length > 55 ? scan.url.slice(0, 52) + '...' : scan.url}</span>
+                <span class="scan-badge ${scan.verdict === 'Safe' ? 'badge-safe' : 'badge-phish'}">${scan.verdict === 'Safe' ? '✅ Safe' : '⚠️ Phishing'}</span>
+                <span style="font-size:0.7rem; color:#5f6f82;">${new Date(scan.timestamp).toLocaleTimeString()}</span>
+            </div>
+        `).join('');
+    }
+
+    // update both charts (detection history & risk distribution)
+    function updateCharts() {
+        if (!historyChart || !riskChart) return;
+        // Detection history: last 7 scans or all (counts per day simplified)
+        const lastScans = scanHistory.slice(-10);
+        const labels = lastScans.map((_, idx) => `Scan ${idx+1}`);
+        const verdictCounts = lastScans.map(s => s.verdict === 'Phishing' ? 1 : 0);
+        historyChart.data.labels = labels.length ? labels : ['No data'];
+        historyChart.data.datasets[0].data = labels.length ? verdictCounts : [0];
+        historyChart.update();
+
+        // Risk Distribution: total safe vs phishing
+        const safeCount = scanHistory.filter(s => s.verdict === 'Safe').length;
+        const phishCount = scanHistory.filter(s => s.verdict === 'Phishing').length;
+        riskChart.data.datasets[0].data = [safeCount, phishCount];
+        riskChart.update();
+    }
+
+    // Core ML detection: call real PhishGuard API
+    // Returns { verdict, confidence, features }
+    async function analyzeUrlWithML(url, includeFeatures) {
+        try {
+            const response = await fetch('http://localhost:8000/predict', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    url: url,
+                    include_features: includeFeatures
+                })
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+
+            const result = await response.json();
+            
+            // Map API response to our format
+            const verdict = result.prediction === 'Legitimate' ? 'Safe' : 'Phishing';
+            const confidence = Math.round(result.confidence * 100);
+            
+            // Transform features if included
+            let features = {};
+            if (includeFeatures && result.features) {
+                features = result.features;
+            }
+            
+            return { verdict, confidence, features };
+            
+        } catch (error) {
+            console.error('API Error:', error);
+            
+            // Fallback to simulation if API is not available
+            console.log('Falling back to simulation mode...');
+            return analyzeUrlWithSimulation(url, includeFeatures);
+        }
+    }
+
+    // Fallback simulation (kept as backup)
+    function analyzeUrlWithSimulation(url, includeFeatures) {
+        // remove protocol for analysis
+        let cleanUrl = url.toLowerCase();
+        let features = {};
+
+        // --- feature engineering (realistic lexical & host indicators)
+        const hasIp = /(\d{1,3}\.){3}\d{1,3}/.test(cleanUrl);
+        const urlLength = cleanUrl.length;
+        const numDots = (cleanUrl.match(/\./g) || []).length;
+        const numHyphens = (cleanUrl.match(/\-/g) || []).length;
+        const numAt = (cleanUrl.match(/@/g) || []).length;
+        const hasHttps = cleanUrl.startsWith('https://');
+        const suspiciousKeywords = /(login|secure|verify|account|banking|paypal|signin|confirm|update|password|credential)/i.test(cleanUrl);
+        const longUrl = urlLength > 100;
+        const hasDoubleSlash = cleanUrl.indexOf('//') !== cleanUrl.lastIndexOf('//') && cleanUrl.lastIndexOf('//') > 7;
+        const domainEntropy = (cleanUrl.match(/[0-9a-f]{12,}/i) ? 1 : 0); // random hex-like
+        const subdomainCount = (cleanUrl.match(/\./g) || []).length > 4 ? 1 : 0;
+        
+        // phishing indicators scoring - less aggressive
+        let riskScore = 0;
+        if (hasIp) riskScore += 40;
+        if (!hasHttps) riskScore += 15;
+        if (suspiciousKeywords) riskScore += 20;
+        if (longUrl) riskScore += 8;
+        if (hasDoubleSlash) riskScore += 12;
+        if (domainEntropy) riskScore += 25;
+        if (subdomainCount) riskScore += 10;
+        if (numHyphens > 3) riskScore += 6;
+        if (numAt > 0) riskScore += 35;
+        if (urlLength > 120) riskScore += 3;
+        
+        // clamp and determine confidence - higher threshold
+        let finalRisk = Math.min(100, riskScore);
+        let isPhishing = finalRisk >= 60;
+        let confidence = isPhishing ? (40 + Math.floor(finalRisk * 0.5)) : (100 - finalRisk);
+        confidence = Math.min(98, Math.max(55, confidence));
+        
+        const verdict = isPhishing ? "Phishing" : "Safe";
+        
+        if (includeFeatures) {
+            features = {
+                "URL Length": urlLength > 80 ? "Very Long" : urlLength > 50 ? "Medium" : "Short",
+                "Contains IP": hasIp ? "Yes ⚠️" : "No",
+                "HTTPS": hasHttps ? "Yes ✅" : "No 🔓",
+                "Suspicious Keywords": suspiciousKeywords ? "Detected ⚠️" : "Clean",
+                "Special chars (#, @, -)": `${numHyphens + numAt} unusual`,
+                "Subdomain count": subdomainCount ? "High" : "Normal",
+                "Hex/Entropy pattern": domainEntropy ? "Suspicious" : "Typical",
+                "Double-slash redirect": hasDoubleSlash ? "Present" : "Absent",
+                "Risk Score": `${finalRisk} / 100`
+            };
+        }
+        
+        return { verdict, confidence: Math.round(confidence), features };
+    }
+
+    // simulate API call with delay (now real API call)
+    async function performScan(url, includeFeatures) {
+        try {
+            const result = await analyzeUrlWithML(url, includeFeatures);
+            return result;
+        } catch (error) {
+            console.error('Scan error:', error);
+            throw error;
+        }
+    }
+
+    // main scanning handler
+    async function handleScan(e) {
+        e.preventDefault();
+        const urlInput = document.getElementById('urlInput');
+        const rawUrl = urlInput.value.trim();
+        if (!rawUrl) {
+            alert("Please enter a valid URL");
+            return;
+        }
+        let targetUrl = rawUrl;
+        if (!targetUrl.startsWith('http://') && !targetUrl.startsWith('https://')) {
+            targetUrl = 'https://' + targetUrl;
+        }
+        const includeFeatures = document.getElementById('includeFeatures').checked;
+        
+        // show loading
+        document.getElementById('loadingOverlay').style.display = 'flex';
+        
+        try {
+            const { verdict, confidence, features } = await performScan(targetUrl, includeFeatures);
+            
+            // update global stats
+            totalScans++;
+            if (verdict === "Phishing") threatsBlocked++;
+            updateStatsUI();
+            
+            // store scan record
+            const newRecord = {
+                url: targetUrl,
+                verdict: verdict,
+                confidence: confidence,
+                timestamp: Date.now(),
+                features: includeFeatures ? features : null
+            };
+            scanHistory.unshift(newRecord);  // add to beginning for latest first
+            renderRecentScans();
+            
+            // --- display result card
+            const resultCard = document.getElementById('resultCard');
+            const resultsSection = document.getElementById('resultsSection');
+            resultsSection.style.display = 'block';
+            
+            const verdictClass = verdict === "Safe" ? "safe" : "phishing";
+            const iconVerdict = verdict === "Safe" ? "✅ SAFE" : "⚠️ PHISHING DETECTED";
+            resultCard.innerHTML = `
+                <div class="result-header">
+                    <span class="verdict ${verdictClass}">${iconVerdict}</span>
+                    <span class="confidence">🎯 Confidence: ${confidence}%</span>
+                </div>
+                <div class="scanned-url">
+                    <strong>🔗 Scanned URL:</strong><br> ${escapeHtml(targetUrl)}
+                </div>
+                <div style="margin-top: 12px; font-size:0.9rem">
+                    ${verdict === "Safe" ? '🟢 This URL appears legitimate based on structural & heuristic analysis.' : '🔴 Suspicious patterns detected — potentially dangerous phishing site.'}
+                </div>
+            `;
+            
+            // handle feature section
+            const featuresSection = document.getElementById('featuresSection');
+            const featuresGrid = document.getElementById('featuresGrid');
+            if (includeFeatures && features && Object.keys(features).length) {
+                featuresSection.style.display = 'block';
+                featuresGrid.innerHTML = Object.entries(features).map(([key, val]) => `
+                    <div class="feature-item">
+                        <div class="feature-name">${escapeHtml(key)}</div>
+                        <div class="feature-value">${escapeHtml(String(val))}</div>
+                    </div>
+                `).join('');
+            } else {
+                featuresSection.style.display = 'none';
+            }
+            
+            // update charts after new data
+            updateCharts();
+            
+            // Optionally scroll to results
+            resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            
+        } catch (err) {
+            console.error(err);
+            alert("Analysis error. Please try again.");
+        } finally {
+            document.getElementById('loadingOverlay').style.display = 'none';
+        }
+    }
+    
+    // simple XSS escape
+    function escapeHtml(str) {
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        }).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, function(c) {
+            return c;
+        });
+    }
+    
+    // initialize charts
+    function initCharts() {
+        const histCtx = document.getElementById('historyChart').getContext('2d');
+        const riskCtx = document.getElementById('riskChart').getContext('2d');
+        
+        historyChart = new Chart(histCtx, {
+            type: 'bar',
+            data: {
+                labels: ['No scans yet'],
+                datasets: [{
+                    label: 'Phishing detected (1=Phish)',
+                    data: [0],
+                    backgroundColor: '#e07a5f',
+                    borderRadius: 10
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: { legend: { position: 'top' } }
+            }
+        });
+        
+        riskChart = new Chart(riskCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Safe URLs', 'Phishing URLs'],
+                datasets: [{
+                    data: [0, 0],
+                    backgroundColor: ['#2c7da0', '#d62828'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { position: 'bottom' } }
+            }
+        });
+    }
+    
+    // modals functions
+    window.showAPIInfo = function() {
+        document.getElementById('apiModal').style.display = 'flex';
+    };
+    window.showAbout = function() {
+        document.getElementById('aboutModal').style.display = 'flex';
+    };
+    window.closeModal = function(modalId) {
+        document.getElementById(modalId).style.display = 'none';
+    };
+    
+    // close modals on background click
+    window.onclick = function(e) {
+        if (e.target.classList.contains('modal')) {
+            e.target.style.display = 'none';
+        }
+    };
+    
+    // Form event binding
+    document.getElementById('scanForm').addEventListener('submit', handleScan);
+    
+    // Check API status on load
+    async function checkAPIStatus() {
+        const statusEl = document.getElementById('apiStatus');
+        try {
+            const response = await fetch('http://localhost:8000/health', {
+                method: 'GET',
+                timeout: 3000
+            });
+            
+            if (response.ok) {
+                statusEl.style.background = '#dcfce7';
+                statusEl.style.color = '#166534';
+                statusEl.innerHTML = '🟢 API Connected - Real ML Mode';
+            } else {
+                throw new Error('API not responding');
+            }
+        } catch (error) {
+            statusEl.style.background = '#fef3c7';
+            statusEl.style.color = '#d97706';
+            statusEl.innerHTML = '🟡 API Offline - Simulation Mode';
+        }
+    }
+
+    // Reset input field to empty (ensure no default URL remains)
+    window.addEventListener('DOMContentLoaded', () => {
+        // explicitly clear any possible prefilled value
+        const urlField = document.getElementById('urlInput');
+        if (urlField) urlField.value = '';
+        totalScans = 0;
+        threatsBlocked = 0;
+        scanHistory = [];
+        updateStatsUI();
+        renderRecentScans();
+        initCharts();
+        updateCharts(); // refresh zeros
+        // hide results on fresh load
+        document.getElementById('resultsSection').style.display = 'none';
+        document.getElementById('featuresSection').style.display = 'none';
+        
+        // Check API status
+        checkAPIStatus();
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug Display</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background: #f0f0f0;
+        }
+        .debug-section {
+            background: white;
+            padding: 20px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border: 2px solid #ddd;
+        }
+        .success { border-color: #22c55e; background: #f0fdf4; }
+        .error { border-color: #ef4444; background: #fef2f2; }
+        .warning { border-color: #f59e0b; background: #fef3c7; }
+        h1 { color: #2563eb; }
+        h2 { color: #1e293b; margin-top: 20px; }
+        .test-btn {
+            background: #2563eb;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        .test-btn:hover { background: #1e40af; }
+        .visible { display: block !important; }
+    </style>
+</head>
+<body>
+    <h1>🔍 PhishGuard Display Debug</h1>
+    
+    <div class="debug-section">
+        <h2>📋 System Status</h2>
+        <p>✅ HTML Loading: <span id="html-status">Checking...</span></p>
+        <p>✅ CSS Loading: <span id="css-status">Checking...</span></p>
+        <p>✅ JavaScript Loading: <span id="js-status">Checking...</span></p>
+        <p>✅ DOM Elements: <span id="dom-status">Checking...</span></p>
+    </div>
+
+    <div class="debug-section">
+        <h2>🎨 CSS Visibility Test</h2>
+        <button class="test-btn" onclick="testCSS()">Test CSS Classes</button>
+        <button class="test-btn" onclick="forceShow()">Force Show All Elements</button>
+        <div id="css-results"></div>
+    </div>
+
+    <div class="debug-section">
+        <h2>🔧 Manual Test</h2>
+        <button class="test-btn" onclick="testOriginal()">Load Original index.html</button>
+        <button class="test-btn" onclick="testMinimal()">Load Minimal Version</button>
+        <div id="test-area"></div>
+    </div>
+
+    <div class="debug-section">
+        <h2>📱 Browser Info</h2>
+        <p>Browser: <span id="browser-info"></span></p>
+        <p>Screen Size: <span id="screen-size"></span></p>
+        <p>Viewport: <span id="viewport"></span></p>
+    </div>
+
+    <script>
+        // Check system status
+        window.addEventListener('load', () => {
+            document.getElementById('html-status').textContent = '✅ Loaded';
+            document.getElementById('css-status').textContent = '✅ Loaded';
+            document.getElementById('js-status').textContent = '✅ Loaded';
+            document.getElementById('dom-status').textContent = '✅ Ready';
+            
+            // Browser info
+            document.getElementById('browser-info').textContent = navigator.userAgent;
+            document.getElementById('screen-size').textContent = `${screen.width}x${screen.height}`;
+            document.getElementById('viewport').textContent = `${window.innerWidth}x${window.innerHeight}`;
+        });
+
+        function testCSS() {
+            const results = document.getElementById('css-results');
+            results.innerHTML = '<h3>CSS Classes Found:</h3>';
+            
+            // Test common CSS classes
+            const classes = [
+                'container', 'header', 'scanner-section', 'results-section',
+                'main-content', 'scanner-card', 'scan-form', 'url-input', 'scan-btn'
+            ];
+            
+            classes.forEach(cls => {
+                const elements = document.getElementsByClassName(cls);
+                results.innerHTML += `<p>${cls}: ${elements.length} elements</p>`;
+            });
+        }
+
+        function forceShow() {
+            // Try to make all elements visible
+            const allElements = document.querySelectorAll('*');
+            allElements.forEach(el => {
+                if (el.style.display === 'none') {
+                    el.style.display = 'block';
+                    el.classList.add('visible');
+                }
+                if (el.style.visibility === 'hidden') {
+                    el.style.visibility = 'visible';
+                }
+                if (el.style.opacity === '0') {
+                    el.style.opacity = '1';
+                }
+            });
+            alert('Forced all elements to be visible!');
+        }
+
+        function testOriginal() {
+            const testArea = document.getElementById('test-area');
+            testArea.innerHTML = `
+                <h3>Loading Original index.html...</h3>
+                <iframe src="index.html" width="100%" height="400" style="border: 1px solid #ddd;"></iframe>
+            `;
+        }
+
+        function testMinimal() {
+            const testArea = document.getElementById('test-area');
+            testArea.innerHTML = `
+                <h3>Minimal Working Version:</h3>
+                <div style="padding: 20px; background: #f8fafc; border-radius: 8px;">
+                    <h2 style="color: #2563eb;">🛡️ PhishGuard</h2>
+                    <input type="url" placeholder="Enter URL" style="width: 70%; padding: 10px; margin: 10px 0;">
+                    <button onclick="alert('Scan clicked!')" style="padding: 10px 20px; background: #2563eb; color: white; border: none; border-radius: 4px;">🔍 Scan</button>
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>
